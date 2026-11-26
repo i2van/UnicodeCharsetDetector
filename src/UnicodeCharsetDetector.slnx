@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="UnicodeCharsetDetector.Example/UnicodeCharsetDetector.Example.csproj" />
+  <Project Path="UnicodeCharsetDetector.Tests/UnicodeCharsetDetector.Tests.csproj" />
+  <Project Path="UnicodeCharsetDetector/UnicodeCharsetDetector.csproj" />
+</Solution>
