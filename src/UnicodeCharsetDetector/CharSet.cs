@@ -21,6 +21,9 @@ public enum Charset
     /// <summary>
     /// The charset is ANSI, with character codes in the range 0-255.
     /// </summary>
+    /// <remarks>
+    /// The value includes the <see cref="Ascii"/> bit, so use equality instead of <see cref="Enum.HasFlag"/> to check for it.
+    /// </remarks>
     Ansi = 3,
 
     /// <summary>

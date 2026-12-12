@@ -17,10 +17,12 @@
 
 Detects the Unicode charset of text files with or without a [BOM](https://en.wikipedia.org/wiki/Byte_order_mark). Encodings supported:
 
-* `UTF-7`
+* `UTF-7` (BOM only)
 * `UTF-8`
 * `UTF-16`
-* `UTF-32`
+* `UTF-32` (BOM only)
+
+Files without a BOM are checked for valid `UTF-8` and then for `UTF-16` using a heuristic. Other files are reported as `ANSI`, or as `None` if they contain null bytes (binary).
 
 ## Website
 
@@ -36,6 +38,8 @@ Detects the Unicode charset of text files with or without a [BOM](https://en.wik
 The example application can be found [here](https://github.com/i2van/UnicodeCharsetDetector/tree/master/src/UnicodeCharsetDetector.Example).
 
 ```csharp
+using UnicodeCharsetDetector;
+
 // Get the file encoding.
 
 var unicodeCharsetDetector = new UnicodeCharsetDetector.UnicodeCharsetDetector();
@@ -43,7 +47,10 @@ var unicodeCharsetDetector = new UnicodeCharsetDetector.UnicodeCharsetDetector()
 using var stream = File.OpenRead(fileName);
 
 var charset = unicodeCharsetDetector.Check(stream);
-var encoding = charset.ToEncoding();
+if (charset != Charset.None)
+{
+    var encoding = charset.ToEncoding();
+}
 ```
 
 ## License

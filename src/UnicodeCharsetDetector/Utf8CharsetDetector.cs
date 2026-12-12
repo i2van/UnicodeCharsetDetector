@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 
 // ReSharper disable MemberCanBePrivate.Global
@@ -19,20 +20,20 @@ public class Utf8CharsetDetector : CharsetDetector
     /// <inheritdoc />
     public override Charset Check(Stream stream)
     {
-        // Valid UTF-8 sequences
-        // 0xxxxxxx  ASCII
-        // 110xxxxx 10xxxxxx  2-byte
-        // 1110xxxx 10xxxxxx 10xxxxxx  3-byte
-        // 11110xxx 10xxxxxx 10xxxxxx 10xxxxxx  4-byte
-        //
-        // Width in UTF-8
-        // Decimal      Width
-        // 0-127        1 byte
-        // 194-223      2 bytes
-        // 224-239      3 bytes
-        // 240-244      4 bytes
-        //
-        // Subsequent chars are in the range 128-191
+        if (stream is null)
+            throw new ArgumentNullException(nameof(stream));
+
+        // Well-formed UTF-8 byte sequences (Unicode Standard, Table 3-7)
+        // Code points          1st byte  2nd byte  3rd byte  4th byte
+        // U+0000..U+007F       00..7F
+        // U+0080..U+07FF       C2..DF    80..BF
+        // U+0800..U+0FFF       E0        A0..BF    80..BF
+        // U+1000..U+CFFF       E1..EC    80..BF    80..BF
+        // U+D000..U+D7FF       ED        80..9F    80..BF
+        // U+E000..U+FFFF       EE..EF    80..BF    80..BF
+        // U+10000..U+3FFFF     F0        90..BF    80..BF    80..BF
+        // U+40000..U+FFFFF     F1..F3    80..BF    80..BF    80..BF
+        // U+100000..U+10FFFF   F4        80..8F    80..BF    80..BF
         var onlySawAsciiRange = true;
 
         int ch;
@@ -43,35 +44,55 @@ public class Utf8CharsetDetector : CharsetDetector
                 return Charset.None;
             }
 
+            if (ch <= 0x7F)
+            {
+                continue;
+            }
+
             int moreChars;
+            var min = 0x80;
+            var max = 0xBF;
             switch (ch)
             {
-                case <= 127:
-                    moreChars = 0;
-                    break;
-                case >= 194 and <= 223:
+                case >= 0xC2 and <= 0xDF:
                     moreChars = 1;
                     break;
-                case <= 239:
+                case 0xE0:
+                    moreChars = 2;
+                    min = 0xA0;
+                    break;
+                case 0xED:
+                    moreChars = 2;
+                    max = 0x9F;
+                    break;
+                case >= 0xE1 and <= 0xEF:
                     moreChars = 2;
                     break;
-                case <= 244:
+                case 0xF0:
+                    moreChars = 3;
+                    min = 0x90;
+                    break;
+                case 0xF4:
+                    moreChars = 3;
+                    max = 0x8F;
+                    break;
+                case >= 0xF1 and <= 0xF3:
                     moreChars = 3;
                     break;
                 default:
                     return Charset.None;
             }
 
-            // Check that secondary chars are in range if we are expecting any
-            while (moreChars > 0 && (ch = stream.ReadByte()) >= 0)
+            onlySawAsciiRange = false;
+
+            // Only the first continuation byte has a restricted range; EOF (-1) is always out of range.
+            for (; moreChars > 0; --moreChars, min = 0x80, max = 0xBF)
             {
-                // We've now seen non-ASCII chars
-                onlySawAsciiRange = false;
-                if (ch is < 128 or > 191)
+                ch = stream.ReadByte();
+                if (ch < min || ch > max)
                 {
                     return Charset.None;
                 }
-                --moreChars;
             }
         }
 

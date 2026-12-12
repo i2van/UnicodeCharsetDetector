@@ -32,7 +32,8 @@ class Program
             try
             {
                 using var stream = File.OpenRead(fileName);
-                return UnicodeCharsetDetector.Check(stream).ToEncoding();
+                var charset = UnicodeCharsetDetector.Check(stream);
+                return charset == Charset.None ? null : charset.ToEncoding();
             }
             catch
             {

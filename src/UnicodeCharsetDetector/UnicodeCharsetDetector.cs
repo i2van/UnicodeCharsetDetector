@@ -19,10 +19,34 @@ public class UnicodeCharsetDetector : CharsetDetector
     ];
 
     /// <inheritdoc />
+    /// <remarks>The stream position is restored after the check.</remarks>
+    /// <exception cref="NotSupportedException">The stream does not support reading or seeking, for example, when the <see cref="FileStream" /> is constructed from a pipe or console output.</exception>
     public override Charset Check(Stream stream)
     {
+        if (stream is null)
+            throw new ArgumentNullException(nameof(stream));
+
         var startPos = stream.Position;
-        var charset = DoCheck(stream, startPos);
+
+        Charset charset;
+        try
+        {
+            charset = DoCheck(stream, startPos);
+        }
+        catch
+        {
+            try
+            {
+                stream.Seek(startPos, SeekOrigin.Begin);
+            }
+            catch
+            {
+                // Preserve the original exception.
+            }
+
+            throw;
+        }
+
         stream.Seek(startPos, SeekOrigin.Begin);
         return charset;
     }
@@ -30,7 +54,7 @@ public class UnicodeCharsetDetector : CharsetDetector
     private Charset DoCheck(Stream stream, long startPos)
     {
         var bomBuffer = new byte[4];
-        var size = stream.Read(bomBuffer, 0, 4);
+        var size = ReadAtMost(stream, bomBuffer);
         var charset = CheckBom(bomBuffer, size);
         if (charset != Charset.None)
         {

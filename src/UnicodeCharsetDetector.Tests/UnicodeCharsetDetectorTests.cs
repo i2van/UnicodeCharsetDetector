@@ -61,11 +61,162 @@ public class UnicodeCharsetDetectorTests
             using var stream = File.OpenRead(path);
 
             var charset = detector.Check(stream);
-            var charsetName = charset.ToString();
 
             Console.WriteLine("File: {0}, Charset: {1}", fileName, charset);
 
-            Assert.That(fileName.StartsWith(charsetName, StringComparison.InvariantCultureIgnoreCase), Is.True);
+            var expected = (Charset)Enum.Parse(typeof(Charset), fileName.Substring(0, fileName.IndexOf('_')), true);
+            Assert.That(charset, Is.EqualTo(expected), fileName);
         }
+    }
+
+    [TestCase(new byte[] { 0x41, 0x42 }, Charset.Ascii)]
+    [TestCase(new byte[] { 0xC2, 0xA9 }, Charset.Utf8)]
+    [TestCase(new byte[] { 0xE0, 0xA0, 0x80 }, Charset.Utf8)]
+    [TestCase(new byte[] { 0xE2, 0x82, 0xAC }, Charset.Utf8)]
+    [TestCase(new byte[] { 0xED, 0x9F, 0xBF }, Charset.Utf8)]
+    [TestCase(new byte[] { 0xF0, 0x9F, 0x98, 0x80 }, Charset.Utf8)]
+    [TestCase(new byte[] { 0xF1, 0x80, 0x80, 0x80 }, Charset.Utf8)]
+    [TestCase(new byte[] { 0xF4, 0x8F, 0xBF, 0xBF }, Charset.Utf8)]
+    // Invalid continuation bytes
+    [TestCase(new byte[] { 0xC2, 0x7F }, Charset.None)]
+    [TestCase(new byte[] { 0xC2, 0xC0 }, Charset.None)]
+    [TestCase(new byte[] { 0xE2, 0x82, 0xC0 }, Charset.None)]
+    [TestCase(new byte[] { 0xF0, 0x90, 0x80, 0x7F }, Charset.None)]
+    // Invalid lead bytes
+    [TestCase(new byte[] { 0x80, 0x80, 0x80 }, Charset.None)]
+    [TestCase(new byte[] { 0xC0, 0x80 }, Charset.None)]
+    [TestCase(new byte[] { 0xC1, 0xBF }, Charset.None)]
+    [TestCase(new byte[] { 0xF5, 0x80, 0x80, 0x80 }, Charset.None)]
+    // Overlong encodings
+    [TestCase(new byte[] { 0xE0, 0x80, 0x80 }, Charset.None)]
+    [TestCase(new byte[] { 0xF0, 0x80, 0x80, 0x80 }, Charset.None)]
+    // Surrogates
+    [TestCase(new byte[] { 0xED, 0xA0, 0x80 }, Charset.None)]
+    // Above U+10FFFF
+    [TestCase(new byte[] { 0xF4, 0x90, 0x80, 0x80 }, Charset.None)]
+    // Truncated at the end of the stream
+    [TestCase(new byte[] { 0xC2 }, Charset.None)]
+    [TestCase(new byte[] { 0xE2, 0x82 }, Charset.None)]
+    [TestCase(new byte[] { 0x41, 0xF0, 0x9F, 0x98 }, Charset.None)]
+    public void Utf8Check_Sequences_Detected(byte[] bytes, Charset expected)
+    {
+        using var stream = new MemoryStream(bytes);
+
+        Assert.That(new Utf8CharsetDetector().Check(stream), Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void Check_InvalidUtf8_IsAnsi()
+    {
+        using var stream = new MemoryStream([ 0x80, 0x80, 0x80 ]);
+
+        Assert.That(new UnicodeCharsetDetector().Check(stream), Is.EqualTo(Charset.Ansi));
+    }
+
+    [Test]
+    public void Check_ShortReads_DetectsFullBom()
+    {
+        using var stream = new OneByteReadStream([ 0xFF, 0xFE, 0, 0, 0x41, 0, 0, 0 ]);
+
+        Assert.That(new UnicodeCharsetDetector().Check(stream), Is.EqualTo(Charset.Utf32LeBom));
+        Assert.That(stream.Position, Is.Zero);
+    }
+
+    [Test]
+    public void Check_Throws_RestoresPosition()
+    {
+        using var stream = new ThrowingStream([ 0x01, 0x41, 0x42, 0x43, 0x44, 0x45 ], throwOnSeekAfterFailure: false);
+        stream.Position = 1;
+
+        Assert.Throws<IOException>(() => new UnicodeCharsetDetector().Check(stream));
+        Assert.That(stream.Position, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void Check_ThrowsAndRestoreFails_PreservesOriginalException()
+    {
+        using var stream = new ThrowingStream([ 0x01, 0x41, 0x42, 0x43, 0x44, 0x45 ], throwOnSeekAfterFailure: true);
+        stream.Position = 1;
+
+        Assert.Throws<IOException>(() => new UnicodeCharsetDetector().Check(stream));
+    }
+
+    [Test]
+    public void Check_NullStream_Throws()
+    {
+        Assert.Throws<ArgumentNullException>(() => new UnicodeCharsetDetector().Check(null!));
+        Assert.Throws<ArgumentNullException>(() => new Utf8CharsetDetector().Check(null!));
+        Assert.Throws<ArgumentNullException>(() => new Utf16CharsetDetector().Check(null!));
+    }
+
+    [Test]
+    public void Utf16Check_NonZeroPosition_UsesBytesRead()
+    {
+        using var stream = new MemoryStream([ 1, 2, 3, 4, 0x41, 0, 0x42, 0 ]);
+        stream.Position = 4;
+
+        Assert.That(new Utf16CharsetDetector().Check(stream), Is.EqualTo(Charset.Utf16Le));
+    }
+
+    [Test]
+    public void Utf16Check_ShortReads_Detected()
+    {
+        using var stream = new OneByteReadStream([ 0x41, 0, 0x42, 0 ]);
+
+        Assert.That(new Utf16CharsetDetector().Check(stream), Is.EqualTo(Charset.Utf16Le));
+    }
+
+    [TestCase(new byte[0])]
+    [TestCase(new byte[] { 0x41, 0, 0x42, 0, 0x43 })]
+    public void Utf16Check_EmptyOrOddLength_IsNone(byte[] bytes)
+    {
+        using var stream = new MemoryStream(bytes);
+
+        Assert.That(new Utf16CharsetDetector().Check(stream), Is.EqualTo(Charset.None));
+    }
+
+    [TestCase(-1)]
+    [TestCase(100.1)]
+    [TestCase(double.NaN)]
+    public void Utf16NullPercent_OutOfRange_Throws(double percent)
+    {
+        var detector = new Utf16CharsetDetector();
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => detector.ExpectedNullPercent = percent);
+        Assert.Throws<ArgumentOutOfRangeException>(() => detector.UnexpectedNullPercent = percent);
+    }
+
+    [Test]
+    public void BomLength_Utf7_IsSignatureLength()
+    {
+        Assert.That(Charset.Utf7Bom.BomLength(), Is.EqualTo(4));
+    }
+
+    private sealed class OneByteReadStream(byte[] bytes) : MemoryStream(bytes)
+    {
+        public override int Read(byte[] buffer, int offset, int count) =>
+            base.Read(buffer, offset, Math.Min(count, 1));
+    }
+
+    private sealed class ThrowingStream(byte[] bytes, bool throwOnSeekAfterFailure) : MemoryStream(bytes)
+    {
+        private bool _failed;
+
+        // Consumes the byte at position 1, then throws.
+        public override int ReadByte()
+        {
+            if (Position <= 1)
+            {
+                return base.ReadByte();
+            }
+
+            _failed = true;
+            throw new IOException();
+        }
+
+        public override long Seek(long offset, SeekOrigin loc) =>
+            _failed && throwOnSeekAfterFailure
+                ? throw new InvalidOperationException()
+                : base.Seek(offset, loc);
     }
 }

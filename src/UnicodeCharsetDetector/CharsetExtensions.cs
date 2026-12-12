@@ -14,8 +14,12 @@ public static class CharsetExtensions
     /// <summary>
     /// Converts a charset to an encoding.
     /// </summary>
+    /// <remarks>
+    /// <see cref="Charset.None"/>, <see cref="Charset.Ascii"/>, <see cref="Charset.Ansi"/> and <see cref="Charset.Bom"/> are converted to <see cref="Encoding.ASCII"/>.
+    /// The <paramref name="addByteOrderMask"/> and <paramref name="throwOnInvalidBytes"/> parameters apply to UTF-8, UTF-16 and UTF-32 encodings only.
+    /// </remarks>
     /// <param name="charset">The charset to convert.</param>
-    /// <param name="addByteOrderMask"><see langword="true" /> to specify that the <see cref="M:System.Text.UnicodeEncoding.GetPreamble" /> method returns a Unicode byte order mark; otherwise, <see langword="false" />.</param>
+    /// <param name="addByteOrderMask"><see langword="true" /> to specify that the <see cref="M:System.Text.Encoding.GetPreamble" /> method returns a Unicode byte order mark; otherwise, <see langword="false" />.</param>
     /// <param name="throwOnInvalidBytes"> <see langword="true" /> to specify that an exception should be thrown when an invalid encoding is detected; otherwise, <see langword="false" />.</param>
     /// <returns>The <see cref="Encoding"/> that corresponds to the specified <paramref name="charset"/>.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The <paramref name="charset"/> is out of range.</exception>
@@ -37,14 +41,18 @@ public static class CharsetExtensions
     /// <summary>
     /// Returns the length of the charset BOM.
     /// </summary>
+    /// <remarks>
+    /// The UTF-7 BOM is not byte-aligned: its last byte also carries bits of the next character, so it cannot be skipped
+    /// by bytes without decoding. The returned length for UTF-7 is the length of its signature.
+    /// </remarks>
     /// <param name="charset">The charset whose BOM length is to be returned.</param>
     /// <returns>The length of the <paramref name="charset"/> BOM.</returns>
     public static int BomLength(this Charset charset) =>
         charset switch
         {
-            Charset.Utf32BeBom or Charset.Utf32LeBom => 4,
+            Charset.Utf32BeBom or Charset.Utf32LeBom or Charset.Utf7Bom => 4,
             Charset.Utf16BeBom or Charset.Utf16LeBom => 2,
-            Charset.Utf7Bom or Charset.Utf8Bom => 3,
+            Charset.Utf8Bom => 3,
             _ => 0
         };
 }
