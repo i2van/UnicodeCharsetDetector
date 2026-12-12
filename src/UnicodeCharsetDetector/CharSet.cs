@@ -14,12 +14,12 @@ public enum Charset
     None = 0,
 
     /// <summary>
-    /// The charset is ASCII charset with 0-127 characters range.
+    /// The charset is ASCII, with character codes in the range 0-127.
     /// </summary>
     Ascii = 1,
 
     /// <summary>
-    /// The charset is ANSI charset with 0-255 characters range.
+    /// The charset is ANSI, with character codes in the range 0-255.
     /// </summary>
     Ansi = 3,
 
@@ -29,7 +29,7 @@ public enum Charset
     Utf7 = 1 << 2,
 
     /// <summary>
-    /// The charset is UTF-7 BOM.
+    /// The charset is UTF-7 with a BOM.
     /// </summary>
     Utf7Bom = Utf7 | Bom,
 
@@ -39,7 +39,7 @@ public enum Charset
     Utf8 = 1 << 3,
 
     /// <summary>
-    /// The charset is UTF-8 BOM.
+    /// The charset is UTF-8 with a BOM.
     /// </summary>
     Utf8Bom = Utf8 | Bom,
 
@@ -49,7 +49,7 @@ public enum Charset
     Utf16Le = 1 << 4,
 
     /// <summary>
-    /// The charset is UTF-16 LE BOM.
+    /// The charset is UTF-16 LE with a BOM.
     /// </summary>
     Utf16LeBom = Utf16Le | Bom,
 
@@ -59,7 +59,7 @@ public enum Charset
     Utf16Be = 1 << 5,
 
     /// <summary>
-    /// The charset is UTF-16 BOM.
+    /// The charset is UTF-16 BE with a BOM.
     /// </summary>
     Utf16BeBom = Utf16Be | Bom,
 
@@ -69,7 +69,7 @@ public enum Charset
     Utf32Le = 1 << 6,
 
     /// <summary>
-    /// The charset is UTF-32 LE BOM.
+    /// The charset is UTF-32 LE with a BOM.
     /// </summary>
     Utf32LeBom = Utf32Le | Bom,
 
@@ -79,7 +79,7 @@ public enum Charset
     Utf32Be = 1 << 7,
 
     /// <summary>
-    /// The charset is UTF-32 BE BOM.
+    /// The charset is UTF-32 BE with a BOM.
     /// </summary>
     Utf32BeBom = Utf32Be | Bom,
 

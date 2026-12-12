@@ -6,20 +6,20 @@ using System.IO;
 namespace UnicodeCharsetDetector;
 
 /// <summary>
-/// Represents UTF-16 charsets detector.
+/// Represents a UTF-16 charset detector.
 /// </summary>
 public class Utf16CharsetDetector : CharsetDetector
 {
     /// <summary>
-    /// Gets or sets the expected binary zeroes percentage in the stream used for UTF-16 charsets detection.
+    /// Gets or sets the percentage of expected null bytes in the stream used for UTF-16 charset detection.
     /// </summary>
-    /// <returns>The expected binary zeroes percentage.</returns>
+    /// <returns>The percentage of expected null bytes.</returns>
     public double ExpectedNullPercent { get; set; } = 70;
 
     /// <summary>
-    /// Gets or sets the unexpected binary zeroes percentage in the stream used for UTF-16 charsets detection.
+    /// Gets or sets the percentage of unexpected null bytes in the stream used for UTF-16 charset detection.
     /// </summary>
-    /// <returns>The unexpected binary zeroes percentage.</returns>
+    /// <returns>The percentage of unexpected null bytes.</returns>
     public double UnexpectedNullPercent { get; set; } = 10;
 
     /// <inheritdoc />
@@ -55,7 +55,7 @@ public class Utf16CharsetDetector : CharsetDetector
         }
 
         // Checks if a buffer contains text that looks like UTF-16 by scanning for newline chars that
-        // would be present even in non-english text.
+        // would be present even in non-English text.
 
         if (leControlChars > 0 && beControlChars == 0)
         {
@@ -67,21 +67,21 @@ public class Utf16CharsetDetector : CharsetDetector
             return Charset.Utf16Be;
         }
 
-        // Checks if a buffer contains text that looks like UTF-16. This is done based the use of nulls
-        // which in ASCII/script like text can be useful to identify.
+        // Checks if a buffer contains text that looks like UTF-16 based on the distribution of null bytes,
+        // which can help identify UTF-16 in ASCII-like text or scripts.
 
         var evenNullThreshold = numEvenNulls * 2d / size;
         var oddNullThreshold = numOddNulls * 2d / size;
         var expectedNullThreshold = ExpectedNullPercent / 100d;
         var unexpectedNullThreshold = UnexpectedNullPercent / 100d;
 
-        // Lots of odd nulls, low number of even nulls
+        // Lots of odd nulls, a low number of even nulls
         if (evenNullThreshold < unexpectedNullThreshold && oddNullThreshold > expectedNullThreshold)
         {
             return Charset.Utf16Le;
         }
 
-        // Lots of even nulls, low number of odd nulls
+        // Lots of even nulls, a low number of odd nulls
         if (oddNullThreshold < unexpectedNullThreshold && evenNullThreshold > expectedNullThreshold)
         {
             return Charset.Utf16Be;

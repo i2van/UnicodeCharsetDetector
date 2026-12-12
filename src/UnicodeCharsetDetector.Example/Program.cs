@@ -14,7 +14,7 @@ class Program
     {
         if (!args.Any())
         {
-            Console.WriteLine($"Usage: {Path.GetFileNameWithoutExtension(Assembly.GetEntryAssembly()!.Location)} file [files]{Environment.NewLine}{Environment.NewLine}Detect file encoding.");
+            Console.WriteLine($"Usage: {Path.GetFileNameWithoutExtension(Assembly.GetEntryAssembly()!.Location)} file [files]{Environment.NewLine}{Environment.NewLine}Detect the file encoding.");
             return 1;
         }
 
@@ -22,7 +22,7 @@ class Program
         {
             var encoding = DetectEncoding(fileName);
 
-            Console.WriteLine($"{fileName}{Environment.NewLine}{encoding?.WebName ?? "Could not detect encoding."}");
+            Console.WriteLine($"{fileName}{Environment.NewLine}{encoding?.WebName ?? "Could not detect the encoding."}");
         }
 
         return 0;

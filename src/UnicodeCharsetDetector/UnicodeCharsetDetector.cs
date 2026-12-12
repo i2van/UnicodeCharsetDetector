@@ -8,7 +8,7 @@ using System.IO;
 namespace UnicodeCharsetDetector;
 
 /// <summary>
-/// Represents Unicode charsets detector which detects UTF-8 and UTF-16 charsets.
+/// Represents a Unicode charset detector for UTF-8 and UTF-16.
 /// </summary>
 public class UnicodeCharsetDetector : CharsetDetector
 {
@@ -69,7 +69,7 @@ public class UnicodeCharsetDetector : CharsetDetector
         if (buffer == null)
             throw new ArgumentNullException(nameof(buffer));
         if (buffer.Length < size)
-            throw new ArgumentException("The size is greater than the length of buffer.", nameof(size));
+            throw new ArgumentException("The size is greater than the length of the buffer.", nameof(size));
 
         return size switch
         {

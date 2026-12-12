@@ -15,7 +15,7 @@
 
 ## Description
 
-Text files Unicode charset w/wo [BOM](https://en.wikipedia.org/wiki/Byte_order_mark) detector. Encodings supported:
+Detects the Unicode charset of text files with or without a [BOM](https://en.wikipedia.org/wiki/Byte_order_mark). Encodings supported:
 
 * `UTF-7`
 * `UTF-8`
@@ -33,10 +33,10 @@ Text files Unicode charset w/wo [BOM](https://en.wikipedia.org/wiki/Byte_order_m
 
 ## Example
 
-Example application can be found [here](https://github.com/i2van/UnicodeCharsetDetector/tree/master/src/UnicodeCharsetDetector.Example).
+The example application can be found [here](https://github.com/i2van/UnicodeCharsetDetector/tree/master/src/UnicodeCharsetDetector.Example).
 
 ```csharp
-// Get file encoding.
+// Get the file encoding.
 
 var unicodeCharsetDetector = new UnicodeCharsetDetector.UnicodeCharsetDetector();
 

@@ -6,26 +6,26 @@ using System.IO;
 namespace UnicodeCharsetDetector;
 
 /// <summary>
-/// Represents UTF-8 charsets detector.
+/// Represents a UTF-8 charset detector.
 /// </summary>
 public class Utf8CharsetDetector : CharsetDetector
 {
     /// <summary>
-    /// Indicates that the stream is considered binary if binary zero is present in the stream.
+    /// Indicates whether the stream is considered binary if a null byte is present.
     /// </summary>
-    /// <returns><see langword="true" /> if binary zero is present in the stream then the stream is considered binary; otherwise, <see langword="false" />.</returns>
+    /// <returns><see langword="true" /> if a null byte causes the stream to be considered binary; otherwise, <see langword="false" />.</returns>
     public bool NullSuggestsBinary { get; set; } = true;
 
     /// <inheritdoc />
     public override Charset Check(Stream stream)
     {
-        // UTF8 Valid sequences
+        // Valid UTF-8 sequences
         // 0xxxxxxx  ASCII
         // 110xxxxx 10xxxxxx  2-byte
         // 1110xxxx 10xxxxxx 10xxxxxx  3-byte
         // 11110xxx 10xxxxxx 10xxxxxx 10xxxxxx  4-byte
         //
-        // Width in UTF8
+        // Width in UTF-8
         // Decimal      Width
         // 0-127        1 byte
         // 194-223      2 bytes
@@ -62,10 +62,10 @@ public class Utf8CharsetDetector : CharsetDetector
                     return Charset.None;
             }
 
-            // Check secondary chars are in range if we are expecting any
+            // Check that secondary chars are in range if we are expecting any
             while (moreChars > 0 && (ch = stream.ReadByte()) >= 0)
             {
-                // Seen non-ascii chars now
+                // We've now seen non-ASCII chars
                 onlySawAsciiRange = false;
                 if (ch is < 128 or > 191)
                 {
